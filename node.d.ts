@@ -41143,13 +41143,18 @@ declare namespace $ {
         name: string;
         pointer: string;
     };
-    /** Opens Giper ID popup, sends app Pass and resolves with Pointer to granted Land */
-    function $bog_id_login(provider: string, pass: string, scope: string): Promise<$bog_id_login_grant>;
+    type $bog_id_login_given = $bog_id_login_grant & {
+        pack: ArrayBuffer | null;
+    };
+    /** Opens Giper ID popup, sends app Pass and resolves with Pointer to granted Land and Pack of its Units */
+    function $bog_id_login(provider: string, pass: string, scope: string): Promise<$bog_id_login_given>;
 }
 
 declare namespace $ {
     /** Resolves Pointer from Giper ID grant to current data Land */
     function $bog_id_land(this: $, pointer: string): $giper_baza_land | null;
+    /** Puts Units from Giper ID popup to local Base, so granted Land is readable without master */
+    function $bog_id_land_take(this: $, given: $bog_id_login_given): $bog_id_login_grant;
     /** Has Land got everything that master knows */
     function $bog_id_land_synced(this: $, str: string): boolean;
     /** What master really has for Land, asked by separate connection */

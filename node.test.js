@@ -22813,7 +22813,7 @@ var $;
 "use strict";
 var $;
 (function ($) {
-    /** Opens Giper ID popup, sends app Pass and resolves with Pointer to granted Land */
+    /** Opens Giper ID popup, sends app Pass and resolves with Pointer to granted Land and Pack of its Units */
     function $bog_id_login(provider, pass, scope) {
         const win = $mol_dom_context;
         const origin = new URL(provider, win.location.href).origin;
@@ -22843,14 +22843,13 @@ var $;
                     popup.postMessage({ bog_id: 'request', pass, scope }, origin);
                 if (data?.bog_id === 'deny')
                     finish(new Error('Access denied'));
-                if (data?.bog_id === 'grant') {
-                    popup.close();
+                if (data?.bog_id === 'grant')
                     finish(null, {
                         lord: String(data.lord),
                         name: String(data.name ?? ''),
                         pointer: String(data.pointer),
+                        pack: data.pack instanceof ArrayBuffer ? data.pack : null,
                     });
-                }
             };
             win.addEventListener('message', listen);
         });
@@ -22865,10 +22864,29 @@ var $;
     /** Resolves Pointer from Giper ID grant to current data Land */
     function $bog_id_land(pointer) {
         const glob = this.$giper_baza_glob;
-        const link = glob.Land(new $giper_baza_link(pointer)).Data($giper_baza_atom_text).val();
-        return link ? glob.Land(new $giper_baza_link(link)) : null;
+        const head = glob.Land(new $giper_baza_link(pointer));
+        head.persisted(true);
+        const link = head.Data($giper_baza_atom_text).val();
+        if (!link)
+            return null;
+        const land = glob.Land(new $giper_baza_link(link));
+        land.persisted(true);
+        return land;
     }
     $.$bog_id_land = $bog_id_land;
+    /** Puts Units from Giper ID popup to local Base, so granted Land is readable without master */
+    function $bog_id_land_take(given) {
+        const { pack, ...grant } = given;
+        if (!pack)
+            return grant;
+        const parts = new $giper_baza_pack(pack).parts();
+        for (const [link] of parts)
+            this.$giper_baza_glob.Land(new $giper_baza_link(link)).persisted(true);
+        this.$giper_baza_glob.apply_parts(parts);
+        this.$mol_storage.persisted(true);
+        return grant;
+    }
+    $.$bog_id_land_take = $bog_id_land_take;
     /** Has Land got everything that master knows */
     function $bog_id_land_synced(str) {
         const link = new $giper_baza_link(str);
@@ -23016,6 +23034,7 @@ var $;
                 this.armed('');
                 const pass = this.$.$giper_baza_auth.current().pass().toString();
                 this.$.$bog_id_login(this.provider(), pass, this.scope())
+                    .then(given => $mol_wire_async(this.$).$bog_id_land_take(given))
                     .then(grant => this.grant(grant))
                     .catch(error => this.error(error.message));
             }
@@ -46782,8 +46801,55 @@ var $;
 ;
 "use strict";
 var $;
-(function ($) {
+(function ($_1) {
     $mol_test({
+        async 'granted land and its pointer are kept on device'($) {
+            const grab = (name) => $mol_wire_async(() => {
+                const land = $.$giper_baza_glob.land_grab([[null, $giper_baza_rank_deny]]);
+                new $mol_wire_atom(name, () => $.$giper_baza_glob.Land(land.link())).fresh();
+                return land;
+            })();
+            const pointer = await grab('bog_id_land_test_pointer');
+            const data = await grab('bog_id_land_test_data');
+            await $mol_wire_async(pointer.Data($giper_baza_atom_text)).val(data.link().str);
+            pointer.persisted(false);
+            data.persisted(false);
+            const land = await $mol_wire_async($).$bog_id_land(pointer.link().str);
+            $mol_assert_equal([land, pointer.persisted(), data.persisted()], [data, true, true]);
+        },
+        async 'popup Pack goes to local Base, grant is returned without it'($) {
+            const land = $giper_baza_land.make({ $ });
+            land.post($giper_baza_link.hole, $giper_baza_link.hole, new $giper_baza_link('AA111111'), new Uint8Array([1]));
+            const parts = await $mol_wire_async(land).diff_parts();
+            const pack = $giper_baza_pack.make(parts);
+            const applied = [];
+            const kept = [];
+            const app = $.$mol_ambient({
+                $mol_storage: class extends $mol_storage {
+                    static persisted(next) {
+                        return next ?? false;
+                    }
+                },
+                $giper_baza_glob: class extends $giper_baza_glob {
+                    static Land(link) {
+                        return { persisted: () => kept.push(link.str) };
+                    }
+                    static apply_parts(parts) {
+                        for (const [link, part] of parts)
+                            applied.push(`${link} ${part.units.length}`);
+                    }
+                },
+            });
+            const grant = await $mol_wire_async(app).$bog_id_land_take({
+                lord: 'lord',
+                name: '',
+                pointer: 'pointer',
+                pack: pack.buffer.slice(pack.byteOffset, pack.byteOffset + pack.byteLength),
+            });
+            $mol_assert_equal(grant, { lord: 'lord', name: '', pointer: 'pointer' });
+            $mol_assert_equal(kept, [land.link().str]);
+            $mol_assert_equal(applied, [`${land.link().str} ${parts[0][1].units.length}`]);
+        },
         'land covers faces only when it has the latest time and all units of every peer'() {
             const master = new $giper_baza_face_map;
             const land = new $giper_baza_face_map;
