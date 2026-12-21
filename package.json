@@ -1,6 +1,6 @@
 {
   "name": "bog_music_app",
-  "version": "0.0.1",
+  "version": "0.0.20261221163428",
   "exports": {
     "node": {
       "import": "./node.mjs",
@@ -14,6 +14,10 @@
   "module": "./web.mjs",
   "browser": "./web.js",
   "types": "./web.d.ts",
+  "dependencies": {
+    "autoinstall": "*",
+    "jsdom": "*"
+  },
   "keywords": [
     "$bog_music_app",
     "$bog_music",
@@ -512,9 +516,5 @@
     "$giper_web_frame",
     "$giper_web",
     "$mol_lights"
-  ],
-  "dependencies": {
-    "autoinstall": "*",
-    "jsdom": "*"
-  }
+  ]
 }
