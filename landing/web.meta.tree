@@ -145,6 +145,7 @@
 	pack hyperwar git \https://github.com/b-on-g/hyperwar.git
 	pack moldoist git \https://github.com/b-on-g/moldoist.git
 	pack pixels git \https://github.com/b-on-g/pixels.git
+	pack filword git \https://github.com/b-on-g/filword.git
 \/mol
 	pack icon git \https://github.com/nin-jin/mol_icon.git
 \/mol/view
