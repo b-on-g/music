@@ -1,6 +1,6 @@
 {
   "name": "bog_music_app",
-  "version": "0.0.20261222144632",
+  "version": "0.0.20261223143755",
   "exports": {
     "node": {
       "import": "./node.mjs",
