@@ -1,6 +1,6 @@
 {
   "name": "bog_music_landing",
-  "version": "0.0.20261225143023",
+  "version": "0.0.20261226135736",
   "exports": {
     "node": {
       "import": "./node.mjs",
